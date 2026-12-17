@@ -16,3 +16,18 @@
 @media(max-width:600px){.wx:has(.wx-stack){display:flex;flex-direction:column;min-height:100svh;padding-bottom:0}.wx:has(.wx-stack)>.wx-mast,.wx:has(.wx-stack)>.wx-heading,.wx:has(.wx-stack)>.wx-rail,.wx:has(.wx-stack)>.wx-stack,.wx:has(.wx-stack)>.wx-dock{flex-shrink:0}.wx:has(.wx-stack)>.wx-dock{margin-top:auto;padding-top:14px;padding-bottom:max(18px,env(safe-area-inset-bottom))}.wx-stack{margin-bottom:9px}.wx:has(.wx-stack) .wx-face{min-height:clamp(280px,49svh,422px)}.wx-options{margin-top:4px}}
 @media(max-width:600px) and (max-height:680px){.wx:has(.wx-stack) .wx-face{min-height:248px}}
 @media(prefers-reduced-motion:no-preference){@keyframes wx-turn{from{transform:translateY(3px)}to{transform:none}}}
+
+/* A whole objective question, with its answer marked in place on the same card. */
+.wx-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wx-choices .wx-choice-content{padding:18px 30px 24px}
+.wx-choices h2{font:500 clamp(21px,3.5vw,26px)/1.56 var(--wx-serif);letter-spacing:-.015em;overflow-wrap:anywhere;margin-bottom:16px}
+.wx-choice-list{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.wx-choice-list li{display:flex;align-items:flex-start;gap:9px;position:relative;padding:8px 10px;border:1px solid #e0e6f0;border-radius:7px;color:#40516b;background:#fff;font-size:15px;line-height:1.52;min-width:0}
+.wx-choice-list li.wx-choice-correct{color:#243783;background:#eef1ff;border-color:#99a8e0;font-weight:600}
+.wx-choice-key{flex:0 0 17px;text-align:center;font:600 15px/1.52 Georgia,serif}
+.wx-choice-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.wx-correct-icon{flex:0 0 19px;height:19px;margin-top:2px;color:#3549ad;stroke-width:2.4}
+.wx-choice-detail summary{font-size:13px;color:var(--wx-tone);padding:10px 0 0;min-height:34px}
+.wx-choice-detail summary:after{content:" ＋"}.wx-choice-detail p{color:var(--wx-tone);font-size:14px;line-height:1.7;margin-top:8px}
+@media(max-width:600px){.wx-choices .wx-choice-content{padding:15px 18px 20px}.wx-choices h2{font-size:21px;margin-bottom:13px}.wx-choices .wx-folio{padding:16px 18px 0}.wx:has(.wx-stack) .wx-choices{min-height:0}}
+@media(max-height:740px) and (max-width:600px){.wx:has(.wx-choices) .wx-heading{margin-top:6px;margin-bottom:10px}.wx:has(.wx-choices) .wx-rail{margin-bottom:12px}.wx:has(.wx-choices) .wx-mast{height:53px}}
