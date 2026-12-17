@@ -5,7 +5,7 @@ const TYPES={single:'单选',multi:'多选',judge:'判断',short:'简答',essay:
 const KEY='wenxi-study-v1', DAY=86400000, INTERVALS=[1,3,7,14,30];
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fresh=()=>({version:1,records:{},history:[],settings:{daily:15,recall:false},session:null,flash:null});
-let state=fresh(),storageOK=true,view=location.hash==='#quick'?'flash':'review',filters={search:'',type:'',topic:''},page=0,detail=null,toastTimer;
+let state=fresh(),storageOK=true,view=location.hash===''||location.hash==='#quick'?'flash':(['review','wrong','saved','library'].includes(location.hash.slice(1))?location.hash.slice(1):'review'),filters={search:'',type:'',topic:''},page=0,detail=null,toastTimer;
 try{const raw=localStorage.getItem(KEY);if(raw){state=validate(JSON.parse(raw));}}catch{storageOK=false;}
 function validate(x){
  if(!x||x.version!==1||!x.records||typeof x.records!=='object'||Array.isArray(x.records)||!Array.isArray(x.history))throw Error('备份格式不匹配');
@@ -43,6 +43,7 @@ function interval(id,grade){const r=record(id);return grade===0?600000:grade===1
 function applyGrade(q,grade,correct){const r=record(q.id),now=Date.now();const delay=interval(q.id,grade);state.records[q.id]={...r,attempts:r.attempts+1,correct:r.correct+(correct===true?1:0),stage:grade===2?Math.min(r.stage+1,5):grade===1?Math.max(0,r.stage-1):0,due:now+delay,last:now,lastGrade:grade,wrong:grade===0||correct===false||(grade===1&&r.wrong)};state.history.push({id:q.id,at:now,grade,correct});save();}
 function toast(msg){$('#toast').textContent=msg;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,3800);}
 function render(){
+ document.body.classList.toggle("in-flash",view==="flash"&&!detail);
  document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===view);b.setAttribute('aria-current',b.dataset.view===view?'page':'false');});
  $('#due-count').textContent=dueQuestions().length||'';$('#wrong-count').textContent=BANK.filter(q=>record(q.id).wrong).length||'';$('#saved-count').textContent=BANK.filter(q=>record(q.id).saved).length||'';
  const seen=BANK.filter(q=>record(q.id).attempts).length;$('#seen-count').textContent=`${seen} / 225 已练`;
@@ -69,22 +70,48 @@ function startFlash(kind){
  if(!['mixed','written','hard'].includes(kind))return;
  const old=state.flash, seen=readFlashSeen(), eligible=BANK.filter(q=>!q.flag);
  const pool=kind==='written'?eligible.filter(q=>!isObjective(q)):eligible.filter(isObjective);
- const sort=qs=>interleave([...qs].sort((a,b)=>(seen[a.id]||0)-(seen[b.id]||0)));
+ const sort=qs=>[...interleave(qs.filter(q=>!seen[q.id])),...qs.filter(q=>seen[q.id]).sort((a,b)=>seen[a.id]-seen[b.id])];
  const ids=kind==='hard'?[...(old?.hard||[])].slice(0,10):kind==='written'?sort(pool).slice(0,5).map(q=>q.id):[['single',4],['multi',3],['judge',3]].flatMap(([t,n])=>sort(pool.filter(q=>q.type===t)).slice(0,n)).map(q=>q.id);
  if(!ids.length){toast('还没有标记的难卡');return;}
  if(old&&old.index<old.ids.length&&!confirm('开始新的一组？现有闪卡组的进度会被替换，普通练习进度不受影响。'))return;
  state.flash={kind,ids,hard:old?.hard||[],round:kind==='hard'?2:1,index:0,back:false};
  view='flash';detail=null;save();render();scrollTop();
 }
+const flashSvg=(paths,cls='')=>'<svg class="'+cls+'" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
+const fic={arrow:flashSvg('<path d="M4 12h15m-6-6 6 6-6 6"/>'),flip:flashSvg('<path d="M18 8a7 7 0 1 0 1.1 7.5M18 3v5h-5"/>'),menu:flashSvg('<path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2" fill="white"/><circle cx="15" cy="16" r="2" fill="white"/>'),stack:flashSvg('<path d="m3 9 9-5 9 5-9 5zM3 13l9 5 9-5M3 17l9 5 9-5"/>'),bookmark:flashSvg('<path d="M6 4h12v17l-6-4-6 4z"/>'),back:flashSvg('<path d="m12 7-5 5 5 5M7 12h13"/>')};
+const folio=n=>String(n).padStart(2,'0');
+const deckArt='<svg class="wx-art" width="150" height="104" viewBox="0 0 150 104" aria-hidden="true" focusable="false" fill="none">'+Array.from({length:12},(_,i)=>'<path d="M'+(3+i*3)+' 104C'+(42+i*2)+' 82 '+(13+i*5)+' '+(29+i*3)+' '+(82+i*4)+' '+(25+i*4)+'Q'+(116+i*3)+' '+(23+i*4)+' 155 '+(7+i*5)+'"/>').join('')+'</svg>';
+function deckScope(){return '<div class="wx-mast"><span class="wx-name"><i aria-hidden="true"></i>温习</span><span class="wx-subject">习思想</span><details class="wx-menu"><summary aria-label="切换题组和复习模式">'+fic.menu+'<span>换一组</span></summary><div class="wx-pop"><b>选择题组</b><button data-action="flash-start" data-kind="mixed">客观题<span>10 张</span></button><button data-action="flash-start" data-kind="written">简答与论述<span>5 张</span></button>'+(state.flash?.hard.length?'<button data-action="flash-start" data-kind="hard">我标过的卡<span>'+state.flash.hard.length+' 张</span></button>':'')+'<button data-action="nav" data-view="review">进入原版练习<span>↗</span></button></div></details></div>';}
+function flashAnswer(q){
+ const e=esc, exp=q.explanation||'';
+ if(q.type==='judge')return '<h2 class="wx-verdict">'+answerText(q)+'</h2>'+(exp&&!/^记忆要点[：:](正确|错误)[。.]?$/.test(exp)?'<p class="wx-reason">'+e(exp)+'</p>':'');
+ const items=isObjective(q)?q.options.filter(o=>q.answer.includes(o.key)).map(o=>o.text):q.points;
+ if(items.length===1)return '<h2 class="wx-answer">'+e(items[0])+'</h2>';
+ return '<ol class="wx-points">'+items.map((p,i)=>'<li><span>'+folio(i+1)+'</span><p>'+e(p)+'</p></li>').join('')+'</ol>';
+}
+function flashTitle(f){return f.kind==='written'?'简答与论述':f.kind==='hard'?'再看一遍':'客观题';}
+function flashControls(action,label,icon){return '<button type="button" class="wx-next" data-action="'+action+'">'+label+icon+'</button>';}
+function flashMethod(){return '<details class="wx-help"><summary>为什么先看再背</summary><p>第一次遇见这道题，直接看答案就好。第二遍合上答案，试着用自己的话说一遍，再翻面核对。今天总卡住的题标下来，明天再试。</p><p><a href="https://pubmed.ncbi.nlm.nih.gov/18276894/" target="_blank" rel="noopener">主动回忆研究</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/19076480/" target="_blank" rel="noopener">分开几次复习的研究</a></p><p>参考答案按原题整理，未逐题经教师确认；存疑题不放进闪卡。</p></details>';}
 function renderFlash(){
- const f=state.flash, q=f&&byId.get(f.ids[f.index]);const standardActions=`<div class="daily-actions"><button class="primary" data-action="flash-start" data-kind="mixed">翻 10 张客观题</button><button class="secondary" data-action="flash-start" data-kind="written">翻 5 张主观题</button>${f?.hard.length?`<button class="secondary" data-action="flash-start" data-kind="hard">重看难卡（${f.hard.length}）</button>`:''}</div>`;
- const limits='<p class="subtle">来自原习思想题库，答案是参考整理，不是老师划的考点。待核对题保留在题库，不进闪卡。</p>';
- const method='<details class="method"><summary>怎么用这组卡</summary><p>第一次直接翻答案，先认识内容。第二轮先遮住答案，用自己的话想几个关键词，再翻面纠正。隔一段时间（例如第二天）再练难卡。题数只是方便起步，不是固定的最佳值。</p><p><a href="https://pubmed.ncbi.nlm.nih.gov/18276894/">主动回忆研究 ↗</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/19076480/">间隔复习研究 ↗</a></p></details>';
- const top='<header class="study-head"><button class="back" data-action="nav" data-view="review">← 返回复习</button></header>';
- if(!q){$('#main').innerHTML=`<div class="study">${top}${header('考前闪卡')}<section class="daily"><h2>${f?(f.round===1?'看完一轮了':'这轮回忆完成'):'先把题和答案看熟'}</h2><p>${f?(f.round===1?'现在把这一组盖住，先想关键词，再翻背面核对。':'今天记不牢的已经留在难卡里，明天可再做一轮。'):'正面是原题，背面是参考答案。不会也没关系，直接翻，不会进错题本。'}</p>${f&&f.round===1?'<div class="daily-actions"><button class="primary" data-action="flash-recall">用同一组试着回忆 →</button></div>':''}${standardActions}${limits}${method}</section></div>`;return;}
- const opts=optionItems(q),marked=f.hard.includes(q.id);
- const body=f.back?`<h2>参考答案</h2>${isObjective(q)?`<p><strong>${q.type==='judge'?esc(answerText(q)):opts.filter(o=>q.answer.includes(o.key)).map(o=>esc(o.key+' '+o.text)).join('<br>')}</strong></p>`:`<ul>${q.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`}${isObjective(q)&&q.explanation?`<p>${esc(q.explanation)}</p>`:''}`:`<h2>${stemText(q.stem)}</h2>${isObjective(q)&&q.type!=='judge'?`<ol>${opts.map(o=>`<li>${esc(o.text)}</li>`).join('')}</ol>`:''}`;
- $('#main').innerHTML=`<div class="study">${top}${header('考前闪卡',`<span class="subtle">${f.round===1?'先看懂':'先回忆'} · ${f.index+1} / ${f.ids.length}</span>`)}<section class="daily" aria-live="polite"><p class="subtle">${TYPES[q.type]} · ${esc(q.topic)} · ${f.back?'背面':'正面'}</p>${body}<div class="daily-actions"><button class="primary" data-action="flash-flip">${f.back?'翻回题目':'翻看答案'} ↻</button>${f.back?`<button class="secondary" data-action="flash-mark" aria-pressed="${marked}">${marked?'已标难卡':'标为难卡'}</button><button class="secondary" data-action="flash-next">${f.index+1===f.ids.length?'完成这轮':'下一张'} →</button>`:''}</div></section>${limits}${method}</div>`;
+ let f=state.flash;
+ if(!f){startFlash('mixed');return;}
+ const q=byId.get(f.ids[f.index]),first=f.round===1,n=f.ids.length,marked=q&&f.hard.includes(q.id);
+ const wrap=s=>'<div class="wx">'+deckScope()+s+'</div>';
+ if(!q){$('#main').innerHTML=wrap('<section class="wx-end"><div class="wx-eyebrow">本组完成</div><div class="wx-done">'+folio(n)+'<small> 张</small></div><h1>'+(first?'这组看完了':'这轮回想完了')+'</h1><p>'+(first?'现在盖住答案，看看刚才读过的内容，还能说出多少。':'下次打开时，可以从标过的卡再看起。')+'</p>'+flashControls(first?'flash-recall':'flash-new',first?'盖住答案再过一遍':'看一组新题',fic.arrow)+'<button class="wx-link" data-action="'+(first?'flash-new':'flash-recall')+'">'+(first?'先看下一组新题':'再回想这一组')+'</button>'+(f.hard.length?'<button class="wx-link" data-action="flash-start" data-kind="hard">重看标记的 '+f.hard.length+' 张</button>':'')+'</section>'+flashMethod());return;}
+ const count=f.index+1, back=f.back, parts=[];
+ const heading='<header class="wx-heading"><div><span class="wx-eyebrow">考前闪卡 <i></i> '+flashTitle(f)+'</span><h1>'+(first?'先混个眼熟':'试着想起来')+'</h1></div><div class="wx-count" aria-label="第 '+count+' 张，共 '+n+' 张"><b>'+folio(count)+'</b><span> / '+folio(n)+'</span></div></header>';
+ const rail='<div class="wx-rail" aria-hidden="true">'+f.ids.map((_,i)=>'<i class="'+(i<f.index?'done':i===f.index?'now':'')+'"></i>').join('')+'</div>';
+ const top='<div class="wx-folio"><span>'+esc(q.topic)+'</span><span>'+TYPES[q.type]+'题</span></div>';
+ const stem=q.stem.replace(/（\s*）/g,q.type==='judge'?'':'____').replace(/\s+/g,' ').trim();
+ if(!back){
+  parts.push('<button type="button" class="wx-face wx-face-button" data-action="flash-flip" aria-label="'+esc(stem)+'，翻看答案">'+top+'<span class="wx-prompt"><span class="wx-side">题 目</span><strong>'+esc(stem)+'</strong></span><span class="wx-cardfoot"><span>'+(first?'点卡片看答案':'先想一想，再翻面')+'</span>'+deckArt+'</span></button>');
+ }else{
+  parts.push('<article class="wx-face wx-back">'+top+'<div class="wx-answerbox"><div class="wx-side">参 考 答 案</div>'+flashAnswer(q)+'</div><details class="wx-origin"><summary>对照原题</summary><p>'+esc(stem)+'</p></details></article>');
+ }
+ const extras=!back&&q.options?.length?'<details class="wx-options"><summary>看原题选项</summary><ol>'+q.options.map(o=>'<li><b>'+esc(o.key)+'</b>'+esc(o.text)+'</li>').join('')+'</ol></details>':'';
+ const saveBtn='<button type="button" class="wx-mark" data-action="flash-mark" aria-pressed="'+!!marked+'" aria-label="'+(marked?'取消标记':'标记这张，稍后再看')+'">'+fic.bookmark+'<span>'+(marked?'已标记':'再看看')+'</span></button>';
+ const dock='<div class="wx-dock">'+(back?saveBtn:'')+flashControls(back?'flash-next':'flash-flip',back?(count===n?'完成这一组':'下一张'):'翻看答案',back?fic.arrow:fic.flip)+'</div>';
+ $('#main').innerHTML=wrap(heading+rail+'<div aria-live="polite" class="wx-stack">'+parts.join('')+'</div>'+extras+dock);
 }
 function renderList(){const list=scoped(),title={library:'题库',wrong:'错题',saved:'收藏'}[view];const topics=[...new Set(BANK.map(q=>q.topic))];page=Math.max(0,Math.min(page,Math.ceil(list.length/20)-1));
  $('#main').innerHTML=`${header(title,list.length?'<button class="secondary" data-action="start" data-mode="filtered">练习这一组 →</button>':'')}<div class="tools"><input class="search" id="search" aria-label="搜索题目" placeholder="搜索" value="${esc(filters.search)}"><select class="filter" id="type-filter" aria-label="题型"><option value="">全部题型</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${filters.type===k?'selected':''}>${v}</option>`).join('')}</select><select class="filter" id="topic-filter" aria-label="主题"><option value="">全部主题</option>${topics.map(t=>`<option ${filters.topic===t?'selected':''}>${t}</option>`).join('')}</select></div><div class="list-summary"><span>${list.length} 道题</span><span>${view==='library'?'原题顺序':''}</span></div><div class="question-list">${list.slice(page*20,page*20+20).map(q=>{const r=record(q.id);return`<div class="question-row"><span class="row-state ${r.wrong?'wrong':r.stage>=3?'mastered':''}" aria-label="${r.wrong?'待巩固':r.stage>=3?'已巩固':'未巩固'}"></span><span class="row-no">${String(q.num).padStart(2,'0')}</span><button class="row-open" data-action="open" data-id="${q.id}"><span class="row-title">${stemText(q.stem)}</span><span class="row-meta">${TYPES[q.type]} · ${q.topic}</span></button><button class="icon-btn ${r.saved?'on':''}" data-action="bookmark" data-id="${q.id}" aria-label="${r.saved?'取消收藏':'收藏'}" aria-pressed="${r.saved}">${r.saved?'★':'☆'}</button></div>`;}).join('')}</div>${!list.length?`<div class="empty"><h2>${filters.search||filters.type||filters.topic?'没有匹配的题目':view==='wrong'?'还没有错题':'还没有收藏'}</h2>${view==='wrong'?'<p>答错或标记“没记住”的题会留在这里。</p>':''}<button class="text-btn" data-action="${filters.search||filters.type||filters.topic?'clear-filters':'nav'}" data-view="library">${filters.search||filters.type||filters.topic?'清除筛选':'去题库 →'}</button></div>`:''}${list.length>20?`<div class="pagination"><button class="text-btn" data-action="page" data-dir="-1" ${page===0?'disabled':''}>← 上一页</button><span>${page+1} / ${Math.ceil(list.length/20)}</span><button class="text-btn" data-action="page" data-dir="1" ${(page+1)*20>=list.length?'disabled':''}>下一页 →</button></div>`:''}`;
@@ -121,17 +148,18 @@ function openSettings(){const d=$('#settings');$('#settings-body').innerHTML=`<d
 function exportBackup(){const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`温习备份-${new Date().toLocaleDateString('sv-SE')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('备份已导出');}
 function scrollTop(){window.scrollTo({top:0});$('#main').focus({preventScroll:true});}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const action=b.dataset.action;
- if(action==='flash-open'){detail=null;view='flash';render();scrollTop();}
+ if(action==='flash-open'){history.replaceState(null,'','#quick');detail=null;view='flash';render();scrollTop();}
  if(action==='flash-start')startFlash(b.dataset.kind);
+ if(action==='flash-new')startFlash(state.flash?.kind==='written'?'written':'mixed');
  if(action==='flash-recall'&&state.flash){Object.assign(state.flash,{round:2,index:0,back:false});save();render();scrollTop();}
  if(['flash-flip','flash-next','flash-mark'].includes(action)&&state.flash){
   const f=state.flash,id=f.ids[f.index];if(!id)return;
   if(action==='flash-flip'){f.back=!f.back;if(f.back){const seen=readFlashSeen();seen[id]=Date.now();try{localStorage.setItem(FLASH_HISTORY,JSON.stringify(seen));}catch{}}}
   if(action==='flash-mark'&&f.back)f.hard=f.hard.includes(id)?f.hard.filter(x=>x!==id):[...f.hard,id];
   if(action==='flash-next'&&f.back){f.index++;f.back=false;}
-  save();render();if(action==='flash-next')scrollTop();else document.querySelector(`[data-action="${action}"]`)?.focus({preventScroll:true});
+  save();render();if(action!=='flash-mark')scrollTop();else document.querySelector(`[data-action="${action}"]`)?.focus({preventScroll:true});
  }
- if(action==='nav'){view=b.dataset.view;detail=null;filters={search:'',type:'',topic:''};page=0;render();scrollTop();}
+ if(action==='nav'){history.replaceState(null,'',b.dataset.view==='flash'?'#quick':'#'+b.dataset.view);view=b.dataset.view;detail=null;filters={search:'',type:'',topic:''};page=0;render();scrollTop();}
  if(action==='start')start(b.dataset.mode);
  if(action==='resume'){if(state.session){detail={session:true};render();scrollTop();}}
  if(action==='back'){if(detail?.readOnly&&detail.fromResult){detail={session:true};}else detail=null;render();scrollTop();}
