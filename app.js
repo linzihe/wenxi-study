@@ -23,7 +23,7 @@ function validate(x){
   next.session={mode:s.mode,ids,index:Math.min(s.index,ids.length),results:Array.isArray(s.results)?s.results.filter(r=>r&&ids.includes(r.id)).map(r=>({id:r.id,grade:[0,1,2].includes(r.grade)?r.grade:0,correct:typeof r.correct==='boolean'?r.correct:null,picks:Array.isArray(r.picks)?r.picks.filter(v=>['A','B','C','D','T','F'].includes(v)):[]})):[],picks:Array.isArray(s.picks)?s.picks.filter(v=>['A','B','C','D','T','F'].includes(v)):[],revealed:!!s.revealed,confidence:['sure','unsure'].includes(s.confidence)?s.confidence:'unsure',showOptions:!!s.showOptions};
  }
  const f=x.flash;
- if(f&&['mixed','written','hard'].includes(f.kind)&&Array.isArray(f.ids)&&f.ids.length>0&&f.ids.length<=10&&Array.isArray(f.hard)&&[1,2].includes(f.round)&&Number.isInteger(f.index)&&f.index>=0&&f.index<=f.ids.length&&f.ids.every(id=>byId.has(id)&&!byId.get(id).flag))next.flash={kind:f.kind,ids:[...new Set(f.ids)],hard:[...new Set(f.hard.filter(id=>byId.has(id)&&!byId.get(id).flag))],hardReviewed:Array.isArray(f.hardReviewed)?[...new Set(f.hardReviewed.filter(id=>f.hard.includes(id)&&byId.has(id)&&!byId.get(id).flag))]:[],index:f.index,round:f.round,back:!!f.back};
+ if(f&&['mixed','written','hard'].includes(f.kind)&&Array.isArray(f.ids)&&f.ids.length>0&&f.ids.length<=10&&Array.isArray(f.hard)&&[1,2].includes(f.round)&&Number.isInteger(f.index)&&f.index>=0&&f.index<=f.ids.length&&f.ids.every(id=>byId.has(id)&&!byId.get(id).flag))next.flash={kind:f.kind,ids:[...new Set(f.ids)],hard:[...new Set(f.hard.filter(id=>byId.has(id)&&!byId.get(id).flag))],hardReviewed:Array.isArray(f.hardReviewed)?[...new Set(f.hardReviewed.filter(id=>f.hard.includes(id)&&byId.has(id)&&!byId.get(id).flag))]:[],index:f.index,round:f.round,back:!!f.back,picks:Array.isArray(f.picks)?[...new Set(f.picks.filter(v=>['A','B','C','D','T','F'].includes(v)))]:[],results:Object.fromEntries(f.ids.filter(id=>typeof f.results?.[id]==='boolean').map(id=>[id,f.results[id]]))};
  return next;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;}catch{storageOK=false;toast('浏览器未能保存，请导出备份。');}}
@@ -56,7 +56,7 @@ function renderHome(){
  const due=dueQuestions().length,unseen=BANK.filter(q=>!record(q.id).attempts).length,done=todayHistory().length,session=state.session;
  const recent=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return{day:d,key:dayKey(d),n:state.history.filter(h=>dayKey(h.at)===dayKey(d)).length};}),max=Math.max(...recent.map(d=>d.n),state.settings.daily);
  $('#main').innerHTML=`<div class="home">${header('复习',`<span class="subtle">${new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'short'}).format(new Date())}</span>`)}${!storageOK?'<p class="save-warning">本地保存不可用，请在设置中导出备份。</p>':''}
- <section class="daily" aria-label="考前闪卡"><div class="section-line"><h2>考前闪卡</h2><span class="subtle">习思想 · 原题库</span></div><p>还没复习？先翻卡把答案看熟，不答题、不判分。看完一小组，再遮住答案试着想一遍。</p>
+ <section class="daily" aria-label="考前闪卡"><div class="section-line"><h2>考前闪卡</h2><span class="subtle">习思想 · 原题库</span></div><p>还没复习？先翻卡把答案看熟，不答题、不判分。看完一小组，再打乱题序做一遍。</p>
  <div class="daily-actions"><button class="primary" data-action="flash-open">${state.flash&&state.flash.index<state.flash.ids.length?'继续考前闪卡':'打开考前闪卡'} →</button></div></section>
  <section class="daily"><h2>今日练习</h2><div class="numbers"><span><strong>${due}</strong>待复习</span><span><strong>${unseen}</strong>未练习</span><span><strong>${done}</strong>今日完成</span></div>
  <div class="daily-actions"><button class="primary" data-action="start" data-mode="daily">${due?'开始复习':'开始练习'} <span>→</span></button><span class="subtle">${state.settings.daily} 题一组</span></div>
@@ -77,7 +77,7 @@ function startFlash(kind){
  const ids=kind==='hard'?(restartHard?(old?.hard||[]):remaining).slice(0,10):kind==='written'?sort(pool).slice(0,5).map(q=>q.id):[['single',4],['multi',3],['judge',3]].flatMap(([t,n])=>sort(pool.filter(q=>q.type===t)).slice(0,n)).map(q=>q.id);
  if(!ids.length){toast('还没有标记的难卡');return;}
  if(old&&old.index<old.ids.length&&!confirm('开始新的一组？现有闪卡组的进度会被替换，普通练习进度不受影响。'))return;
- state.flash={kind,ids,hard:old?.hard||[],hardReviewed:restartHard?[]:old?.hardReviewed||[],round:kind==='hard'?2:1,index:0,back:false};
+ state.flash={kind,ids,hard:old?.hard||[],hardReviewed:restartHard?[]:old?.hardReviewed||[],round:kind==='hard'?2:1,index:0,back:false,picks:[],results:{}};
  view='flash';detail=null;save();render();scrollTop();
 }
 const flashSvg=(paths,cls='')=>'<svg class="'+cls+'" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
@@ -100,34 +100,55 @@ function flashChoices(q,top,stem){
  const hasReason=judge&&q.explanation&&!/^记忆要点[：:](正确|错误)[。.]?$/.test(q.explanation);
  return '<article class="wx-face wx-choices">'+top+'<div class="wx-choice-content"><h2>'+esc(stem)+'</h2><ol class="wx-choice-list" aria-label="选项，带对勾的是正确选项">'+choices+'</ol>'+(hasReason?'<details class="wx-choice-detail"><summary>查看解析</summary><p>'+esc(q.explanation)+'</p></details>':'')+'</div></article>';
 }
+function flashIsQuiz(f,q){return f.round===2&&f.kind!=='hard'&&isObjective(q);}
+function recallOrder(ids){
+ const next=shuffle(ids);
+ if(next.length>1&&next.every((id,i)=>id===ids[i]))[next[0],next[1]]=[next[1],next[0]];
+ return next;
+}
+function flashQuiz(f,q,top,stem){
+ const graded=typeof f.results?.[q.id]==='boolean', picks=f.picks||[];
+ const options=optionItems(q).map(o=>{
+  const picked=picks.includes(o.key), correct=graded&&q.answer.includes(o.key), wrong=graded&&picked&&!correct;
+  const style=correct?' wx-quiz-right':wrong?' wx-quiz-wrong':picked?' wx-quiz-picked':'';
+  const hint=correct?'正确答案':wrong?'选错了':'';
+  return '<li><button type="button" class="wx-quiz-option'+style+'" data-action="flash-pick" data-key="'+esc(o.key)+'" aria-pressed="'+picked+'"'+(graded?' disabled':'')+'>'+(q.type==='judge'?'':'<b class="wx-choice-key">'+esc(o.key)+'</b>')+'<span class="wx-choice-text">'+esc(o.text)+'</span>'+(hint?'<span class="wx-quiz-tag">'+hint+'</span>':'')+'</button></li>';
+ }).join('');
+ const feedback=graded?'<div class="wx-quiz-feedback '+(f.results[q.id]?'is-right':'is-wrong')+'" role="status" tabindex="-1"><strong>'+(f.results[q.id]?'答对了':'这题没选对')+'</strong>'+(q.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</div>':'';
+ return '<article class="wx-face wx-choices wx-quiz">'+top+'<div class="wx-choice-content"><h2>'+esc(stem)+'</h2><p class="wx-quiz-instruction">'+(q.type==='multi'?'选出所有正确项':q.type==='judge'?'判断这句话是否正确':'选一个你认为正确的答案')+'</p><ol class="wx-quiz-options" aria-label="答案选项">'+options+'</ol>'+feedback+'</div></article>';
+}
 function flashTitle(f){return f.kind==='written'?'简答与论述':f.kind==='hard'?'再看一遍':'客观题';}
 function flashControls(action,label,icon){return '<button type="button" class="wx-next" data-action="'+action+'">'+label+icon+'</button>';}
-function flashMethod(){return '<details class="wx-help"><summary>为什么先看再背</summary><p>第一遍直接看答案：选择题在原题上标出正确项，简答和论述翻面看要点。第二遍先想答案，再翻面核对。今天总卡住的题标下来，明天再试。</p><p><a href="https://pubmed.ncbi.nlm.nih.gov/18276894/" target="_blank" rel="noopener">主动回忆研究</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/19076480/" target="_blank" rel="noopener">分开几次复习的研究</a></p><p>参考答案按原题整理，未逐题经教师确认；存疑题不放进闪卡。</p></details>';}
+function flashMethod(){return '<details class="wx-help"><summary>为什么先看再背</summary><p>第一遍直接看答案：选择题在原题上标出正确项，简答和论述翻面看要点。第二遍打乱题序，选择题直接作答，提交后看对错；简答和论述先想，再翻面核对。今天总卡住的题标下来，明天再试。</p><p><a href="https://pubmed.ncbi.nlm.nih.gov/18276894/" target="_blank" rel="noopener">主动回忆研究</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/19076480/" target="_blank" rel="noopener">分开几次复习的研究</a></p><p>参考答案按原题整理，未逐题经教师确认；存疑题不放进闪卡。</p></details>';}
 function renderFlash(){
  let f=state.flash;
  if(!f){startFlash('mixed');return;}
  const q=byId.get(f.ids[f.index]),first=f.round===1,n=f.ids.length,marked=q&&f.hard.includes(q.id);
+ const quizResults=Object.values(f.results||{});
  const wrap=s=>'<div class="wx">'+deckScope()+s+'</div>';
  if(!q&&f.kind==='hard'){
   const remaining=remainingHard(f).length;
   $('#main').innerHTML=wrap('<section class="wx-end"><div class="wx-eyebrow">标记复习</div><div class="wx-done">'+folio(n)+'<small> 张</small></div><h1>'+(remaining?'这组复习完了':'标记的卡都看过了')+'</h1><p>'+(remaining?'还有 '+remaining+' 张标记卡没复习。':'标记会保留，下次还能再看。')+'</p>'+(remaining?'<button class="wx-next" data-action="flash-start" data-kind="hard">继续复习标记卡'+fic.arrow+'</button>':flashControls('flash-new','看一组新题',fic.arrow))+(remaining?'<button class="wx-link" data-action="flash-new">先看一组新题</button>':f.hard.length?'<button class="wx-link" data-action="flash-start" data-kind="hard">再复习一轮标记卡</button>':'')+'</section>'+flashMethod());return;
  }
- if(!q){$('#main').innerHTML=wrap('<section class="wx-end"><div class="wx-eyebrow">本组完成</div><div class="wx-done">'+folio(n)+'<small> 张</small></div><h1>'+(first?'这组看完了':'这轮回想完了')+'</h1><p>'+(first?'现在盖住答案，看看刚才读过的内容，还能说出多少。':'下次打开时，可以从标过的卡再看起。')+'</p>'+flashControls(first?'flash-recall':'flash-new',first?'盖住答案再过一遍':'看一组新题',fic.arrow)+'<button class="wx-link" data-action="'+(first?'flash-new':'flash-recall')+'">'+(first?'先看下一组新题':'再回想这一组')+'</button>'+(f.hard.length?'<button class="wx-link" data-action="flash-start" data-kind="hard">重看标记的 '+f.hard.length+' 张</button>':'')+'</section>'+flashMethod());return;}
- const count=f.index+1, back=f.back, openChoices=hasOpenChoices(f,q), canAdvance=back||openChoices, parts=[];
- const heading='<header class="wx-heading"><div><span class="wx-eyebrow">考前闪卡 <i></i> '+flashTitle(f)+'</span><h1>'+(first?'先混个眼熟':'试着想起来')+'</h1></div><div class="wx-count" aria-label="第 '+count+' 张，共 '+n+' 张"><b>'+folio(count)+'</b><span> / '+folio(n)+'</span></div></header>';
+ if(!q){$('#main').innerHTML=wrap('<section class="wx-end"><div class="wx-eyebrow">本组完成</div><div class="wx-done">'+folio(n)+'<small> 张</small></div><h1>'+(first?'这组看完了':quizResults.length?'这轮做完了':'这轮回想完了')+'</h1><p>'+(first?(f.kind==='written'?'打乱顺序，不看答案先想一遍。':'用刚才看过的题，打乱顺序做一遍。'):quizResults.length?('答对 '+quizResults.filter(Boolean).length+' / '+quizResults.length+' 道。'):'下次打开时，可以从标过的卡再看起。')+'</p>'+flashControls(first?'flash-recall':'flash-new',first?(f.kind==='written'?'打乱顺序回想':'打乱顺序做一遍'):'看一组新题',fic.arrow)+'<button class="wx-link" data-action="'+(first?'flash-new':'flash-recall')+'">'+(first?'先看下一组新题':quizResults.length?'再做一遍':'再回想这一组')+'</button>'+(f.hard.length?'<button class="wx-link" data-action="flash-start" data-kind="hard">重看标记的 '+f.hard.length+' 张</button>':'')+'</section>'+flashMethod());return;}
+ const count=f.index+1, back=f.back, openChoices=hasOpenChoices(f,q), quiz=flashIsQuiz(f,q), graded=typeof f.results?.[q.id]==='boolean', canAdvance=quiz?graded:back||openChoices, parts=[];
+ const heading='<header class="wx-heading"><div><span class="wx-eyebrow">考前闪卡 <i></i> '+flashTitle(f)+'</span><h1>'+(first?'先混个眼熟':quiz?'试着做一遍':'试着想起来')+'</h1></div><div class="wx-count" aria-label="第 '+count+' 张，共 '+n+' 张"><b>'+folio(count)+'</b><span> / '+folio(n)+'</span></div></header>';
  const rail='<div class="wx-rail" aria-hidden="true">'+f.ids.map((_,i)=>'<i class="'+(i<f.index?'done':i===f.index?'now':'')+'"></i>').join('')+'</div>';
  const top='<div class="wx-folio"><span>'+esc(q.topic)+'</span><span>'+TYPES[q.type]+'题</span></div>';
  const stem=q.stem.replace(/（\s*）/g,q.type==='judge'?'':'____').replace(/\s+/g,' ').trim();
- if(isObjective(q)&&canAdvance){
+ if(quiz){
+  parts.push(flashQuiz(f,q,top,stem));
+ }else if(isObjective(q)&&canAdvance){
   parts.push(flashChoices(q,top,stem));
  }else if(!back){
   parts.push('<button type="button" class="wx-face wx-face-button" data-action="flash-flip" aria-label="'+esc(stem)+'，翻看答案">'+top+'<span class="wx-prompt"><span class="wx-side">题 目</span><strong>'+esc(stem)+'</strong></span><span class="wx-cardfoot"><span>'+(first?'点卡片看答案':'先想一想，再翻面')+'</span>'+deckArt+'</span></button>');
  }else{
   parts.push('<article class="wx-face wx-back">'+top+'<div class="wx-answerbox"><div class="wx-side">参 考 答 案</div>'+flashAnswer(q)+'</div><details class="wx-origin"><summary>对照原题</summary><p>'+esc(stem)+'</p></details></article>');
  }
- const extras=!canAdvance&&q.options?.length?'<details class="wx-options"><summary>看原题选项</summary><ol>'+q.options.map(o=>'<li><b>'+esc(o.key)+'</b>'+esc(o.text)+'</li>').join('')+'</ol></details>':'';
+ const extras=!quiz&&!canAdvance&&q.options?.length?'<details class="wx-options"><summary>看原题选项</summary><ol>'+q.options.map(o=>'<li><b>'+esc(o.key)+'</b>'+esc(o.text)+'</li>').join('')+'</ol></details>':'';
  const saveBtn='<button type="button" class="wx-mark" data-action="flash-mark" aria-pressed="'+!!marked+'" aria-label="'+(marked?'取消标记':'标记这张，稍后再看')+'">'+fic.bookmark+'<span>'+(marked?'已标记':'再看看')+'</span></button>';
- const dock='<div class="wx-dock">'+(canAdvance?saveBtn:'')+flashControls(canAdvance?'flash-next':'flash-flip',canAdvance?(count===n?'完成这一组':'下一张'):'翻看答案',canAdvance?fic.arrow:fic.flip)+'</div>';
+ const submit='<button type="button" class="wx-next" data-action="flash-submit"'+((f.picks||[]).length?'':' disabled')+'>提交答案'+fic.arrow+'</button>';
+ const dock='<div class="wx-dock">'+(canAdvance?saveBtn:'')+(quiz&&!graded?submit:flashControls(canAdvance?'flash-next':'flash-flip',canAdvance?(count===n?'完成这一组':'下一张'):'翻看答案',canAdvance?fic.arrow:fic.flip))+'</div>';
  $('#main').innerHTML=wrap(heading+rail+'<div aria-live="polite" class="wx-stack">'+parts.join('')+'</div>'+extras+dock);
 }
 function renderList(){const list=scoped(),title={library:'题库',wrong:'错题',saved:'收藏'}[view];const topics=[...new Set(BANK.map(q=>q.topic))];page=Math.max(0,Math.min(page,Math.ceil(list.length/20)-1));
@@ -168,16 +189,27 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');
  if(action==='flash-open'){history.replaceState(null,'','#quick');detail=null;view='flash';render();scrollTop();}
  if(action==='flash-start')startFlash(b.dataset.kind);
  if(action==='flash-new')startFlash(state.flash?.kind==='written'?'written':'mixed');
- if(action==='flash-recall'&&state.flash){Object.assign(state.flash,{round:2,index:0,back:false});save();render();scrollTop();}
- if(['flash-flip','flash-next','flash-mark'].includes(action)&&state.flash){
+ if(action==='flash-recall'&&state.flash){Object.assign(state.flash,{ids:recallOrder(state.flash.ids),round:2,index:0,back:false,picks:[],results:{}});save();render();scrollTop();}
+ if(['flash-flip','flash-next','flash-mark','flash-pick','flash-submit'].includes(action)&&state.flash){
   const f=state.flash,id=f.ids[f.index];if(!id)return;
-  const choicesOpen=hasOpenChoices(f,byId.get(id));
-  if(action==='flash-flip'&&!choicesOpen){f.back=!f.back;if(f.back)recordFlashSeen(id);}
-  if(action==='flash-mark'&&(f.back||choicesOpen)){
+  const q=byId.get(id), choicesOpen=hasOpenChoices(f,q), quiz=flashIsQuiz(f,q);
+  const graded=typeof f.results?.[id]==='boolean', canAdvance=quiz?graded:f.back||choicesOpen;
+  if(action==='flash-pick'&&quiz&&!graded){
+   const key=b.dataset.key, picks=f.picks||[];
+   if(!optionItems(q).some(o=>o.key===key))return;
+   f.picks=q.type==='multi'?(picks.includes(key)?picks.filter(k=>k!==key):[...picks,key]):[key];
+   save();render();document.querySelector('[data-action="flash-pick"][data-key="'+key+'"]')?.focus({preventScroll:true});return;
+  }
+  if(action==='flash-submit'&&quiz&&!graded&&(f.picks||[]).length){
+   f.results={...f.results,[id]:picksCorrect(q,f)};
+   save();render();document.querySelector('.wx-quiz-feedback')?.focus();return;
+  }
+  if(action==='flash-flip'&&!quiz&&!choicesOpen){f.back=!f.back;if(f.back)recordFlashSeen(id);}
+  if(action==='flash-mark'&&canAdvance){
    f.hard=f.hard.includes(id)?f.hard.filter(x=>x!==id):[...f.hard,id];
    f.hardReviewed=(f.hardReviewed||[]).filter(x=>x!==id);
   }
-  if(action==='flash-next'&&(f.back||choicesOpen)){if(choicesOpen)recordFlashSeen(id);if(f.kind==='hard'&&f.hard.includes(id)&&!(f.hardReviewed||[]).includes(id))f.hardReviewed=[...(f.hardReviewed||[]),id];f.index++;f.back=false;}
+  if(action==='flash-next'&&canAdvance){if(choicesOpen)recordFlashSeen(id);if(f.kind==='hard'&&f.hard.includes(id)&&!(f.hardReviewed||[]).includes(id))f.hardReviewed=[...(f.hardReviewed||[]),id];f.index++;f.back=false;f.picks=[];}
   save();render();if(action!=='flash-mark')scrollTop();else document.querySelector(`[data-action="${action}"]`)?.focus({preventScroll:true});
  }
  if(action==='nav'){history.replaceState(null,'',b.dataset.view==='flash'?'#quick':'#'+b.dataset.view);view=b.dataset.view;detail=null;filters={search:'',type:'',topic:''};page=0;render();scrollTop();}

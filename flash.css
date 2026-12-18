@@ -31,3 +31,20 @@
 .wx-choice-detail summary:after{content:" ＋"}.wx-choice-detail p{color:var(--wx-tone);font-size:14px;line-height:1.7;margin-top:8px}
 @media(max-width:600px){.wx-choices .wx-choice-content{padding:15px 18px 20px}.wx-choices h2{font-size:21px;margin-bottom:13px}.wx-choices .wx-folio{padding:16px 18px 0}.wx:has(.wx-stack) .wx-choices{min-height:0}}
 @media(max-height:740px) and (max-width:600px){.wx:has(.wx-choices) .wx-heading{margin-top:6px;margin-bottom:10px}.wx:has(.wx-choices) .wx-rail{margin-bottom:12px}.wx:has(.wx-choices) .wx-mast{height:53px}}
+
+/* Second pass: answers stay hidden until the learner submits. */
+.wx-quiz-instruction{margin:-6px 0 12px;color:var(--wx-tone);font-size:13px;line-height:1.5}
+.wx-quiz-options{list-style:none;display:grid;gap:8px;padding:0;margin:0}
+.wx-quiz-option{display:flex;align-items:flex-start;gap:10px;width:100%;min-height:46px;padding:10px 12px;text-align:left;border:1px solid #d8e0ee;border-radius:9px;background:white;color:#354560;font-size:15px;line-height:1.55}
+.wx-quiz-option:not(:disabled):hover{border-color:#9babdb;background:#f4f6ff}
+.wx-quiz-option.wx-quiz-picked{background:#eaf0ff;border-color:#657bcc;color:#263d8e}
+.wx-quiz-option.wx-quiz-right{background:#ebf6ee;border-color:#87ad96;color:#1c5636}
+.wx-quiz-option.wx-quiz-wrong{background:#fff0f1;border-color:#d898a0;color:#9b3444}
+.wx-quiz-option:disabled{opacity:1;cursor:default}
+.wx-quiz-tag{flex:none;font-size:12px;font-weight:600;line-height:1.9}
+.wx-quiz-feedback{margin-top:15px;padding:11px 12px;border-radius:7px;background:#f2f5fa;color:#354560;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.wx-quiz-feedback p{margin:4px 0 0}
+.wx-quiz-feedback.is-right strong{color:#1c5636}
+.wx-quiz-feedback.is-wrong strong{color:#9b3444}
+.wx-next:disabled,.wx-next:disabled:hover{background:#dce3f1;color:#455574;cursor:default}
+.wx-quiz-option:focus-visible,.wx-quiz-feedback:focus-visible,.wx-next:focus-visible{outline:2px solid #465db8;outline-offset:2px}
