@@ -23,7 +23,7 @@ function validate(x){
   next.session={mode:s.mode,ids,index:Math.min(s.index,ids.length),results:Array.isArray(s.results)?s.results.filter(r=>r&&ids.includes(r.id)).map(r=>({id:r.id,grade:[0,1,2].includes(r.grade)?r.grade:0,correct:typeof r.correct==='boolean'?r.correct:null,picks:Array.isArray(r.picks)?r.picks.filter(v=>['A','B','C','D','T','F'].includes(v)):[]})):[],picks:Array.isArray(s.picks)?s.picks.filter(v=>['A','B','C','D','T','F'].includes(v)):[],revealed:!!s.revealed,confidence:['sure','unsure'].includes(s.confidence)?s.confidence:'unsure',showOptions:!!s.showOptions};
  }
  const f=x.flash;
- if(f&&['mixed','written','hard'].includes(f.kind)&&Array.isArray(f.ids)&&f.ids.length>0&&f.ids.length<=10&&Array.isArray(f.hard)&&[1,2].includes(f.round)&&Number.isInteger(f.index)&&f.index>=0&&f.index<=f.ids.length&&f.ids.every(id=>byId.has(id)&&!byId.get(id).flag))next.flash={kind:f.kind,ids:[...new Set(f.ids)],hard:[...new Set(f.hard.filter(id=>byId.has(id)&&!byId.get(id).flag))],index:f.index,round:f.round,back:!!f.back};
+ if(f&&['mixed','written','hard'].includes(f.kind)&&Array.isArray(f.ids)&&f.ids.length>0&&f.ids.length<=10&&Array.isArray(f.hard)&&[1,2].includes(f.round)&&Number.isInteger(f.index)&&f.index>=0&&f.index<=f.ids.length&&f.ids.every(id=>byId.has(id)&&!byId.get(id).flag))next.flash={kind:f.kind,ids:[...new Set(f.ids)],hard:[...new Set(f.hard.filter(id=>byId.has(id)&&!byId.get(id).flag))],hardReviewed:Array.isArray(f.hardReviewed)?[...new Set(f.hardReviewed.filter(id=>f.hard.includes(id)&&byId.has(id)&&!byId.get(id).flag))]:[],index:f.index,round:f.round,back:!!f.back};
  return next;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;}catch{storageOK=false;toast('浏览器未能保存，请导出备份。');}}
@@ -67,15 +67,17 @@ function renderHome(){
 const FLASH_HISTORY='wenxi-flash-seen-v1';
 function readFlashSeen(){try{return JSON.parse(localStorage.getItem(FLASH_HISTORY))||{};}catch{return {};}}
 function recordFlashSeen(id){const seen=readFlashSeen();seen[id]=Date.now();try{localStorage.setItem(FLASH_HISTORY,JSON.stringify(seen));}catch{}}
+function remainingHard(f){const reviewed=new Set(f?.hardReviewed||[]);return (f?.hard||[]).filter(id=>!reviewed.has(id));}
 function startFlash(kind){
  if(!['mixed','written','hard'].includes(kind))return;
  const old=state.flash, seen=readFlashSeen(), eligible=BANK.filter(q=>!q.flag);
  const pool=kind==='written'?eligible.filter(q=>!isObjective(q)):eligible.filter(isObjective);
  const sort=qs=>[...interleave(qs.filter(q=>!seen[q.id])),...qs.filter(q=>seen[q.id]).sort((a,b)=>seen[a.id]-seen[b.id])];
- const ids=kind==='hard'?[...(old?.hard||[])].slice(0,10):kind==='written'?sort(pool).slice(0,5).map(q=>q.id):[['single',4],['multi',3],['judge',3]].flatMap(([t,n])=>sort(pool.filter(q=>q.type===t)).slice(0,n)).map(q=>q.id);
+ const remaining=remainingHard(old), restartHard=kind==='hard'&&!remaining.length;
+ const ids=kind==='hard'?(restartHard?(old?.hard||[]):remaining).slice(0,10):kind==='written'?sort(pool).slice(0,5).map(q=>q.id):[['single',4],['multi',3],['judge',3]].flatMap(([t,n])=>sort(pool.filter(q=>q.type===t)).slice(0,n)).map(q=>q.id);
  if(!ids.length){toast('还没有标记的难卡');return;}
  if(old&&old.index<old.ids.length&&!confirm('开始新的一组？现有闪卡组的进度会被替换，普通练习进度不受影响。'))return;
- state.flash={kind,ids,hard:old?.hard||[],round:kind==='hard'?2:1,index:0,back:false};
+ state.flash={kind,ids,hard:old?.hard||[],hardReviewed:restartHard?[]:old?.hardReviewed||[],round:kind==='hard'?2:1,index:0,back:false};
  view='flash';detail=null;save();render();scrollTop();
 }
 const flashSvg=(paths,cls='')=>'<svg class="'+cls+'" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
@@ -106,6 +108,10 @@ function renderFlash(){
  if(!f){startFlash('mixed');return;}
  const q=byId.get(f.ids[f.index]),first=f.round===1,n=f.ids.length,marked=q&&f.hard.includes(q.id);
  const wrap=s=>'<div class="wx">'+deckScope()+s+'</div>';
+ if(!q&&f.kind==='hard'){
+  const remaining=remainingHard(f).length;
+  $('#main').innerHTML=wrap('<section class="wx-end"><div class="wx-eyebrow">标记复习</div><div class="wx-done">'+folio(n)+'<small> 张</small></div><h1>'+(remaining?'这组复习完了':'标记的卡都看过了')+'</h1><p>'+(remaining?'还有 '+remaining+' 张标记卡没复习。':'标记会保留，下次还能再看。')+'</p>'+(remaining?'<button class="wx-next" data-action="flash-start" data-kind="hard">继续复习标记卡'+fic.arrow+'</button>':flashControls('flash-new','看一组新题',fic.arrow))+(remaining?'<button class="wx-link" data-action="flash-new">先看一组新题</button>':f.hard.length?'<button class="wx-link" data-action="flash-start" data-kind="hard">再复习一轮标记卡</button>':'')+'</section>'+flashMethod());return;
+ }
  if(!q){$('#main').innerHTML=wrap('<section class="wx-end"><div class="wx-eyebrow">本组完成</div><div class="wx-done">'+folio(n)+'<small> 张</small></div><h1>'+(first?'这组看完了':'这轮回想完了')+'</h1><p>'+(first?'现在盖住答案，看看刚才读过的内容，还能说出多少。':'下次打开时，可以从标过的卡再看起。')+'</p>'+flashControls(first?'flash-recall':'flash-new',first?'盖住答案再过一遍':'看一组新题',fic.arrow)+'<button class="wx-link" data-action="'+(first?'flash-new':'flash-recall')+'">'+(first?'先看下一组新题':'再回想这一组')+'</button>'+(f.hard.length?'<button class="wx-link" data-action="flash-start" data-kind="hard">重看标记的 '+f.hard.length+' 张</button>':'')+'</section>'+flashMethod());return;}
  const count=f.index+1, back=f.back, openChoices=hasOpenChoices(f,q), canAdvance=back||openChoices, parts=[];
  const heading='<header class="wx-heading"><div><span class="wx-eyebrow">考前闪卡 <i></i> '+flashTitle(f)+'</span><h1>'+(first?'先混个眼熟':'试着想起来')+'</h1></div><div class="wx-count" aria-label="第 '+count+' 张，共 '+n+' 张"><b>'+folio(count)+'</b><span> / '+folio(n)+'</span></div></header>';
@@ -167,8 +173,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');
   const f=state.flash,id=f.ids[f.index];if(!id)return;
   const choicesOpen=hasOpenChoices(f,byId.get(id));
   if(action==='flash-flip'&&!choicesOpen){f.back=!f.back;if(f.back)recordFlashSeen(id);}
-  if(action==='flash-mark'&&(f.back||choicesOpen))f.hard=f.hard.includes(id)?f.hard.filter(x=>x!==id):[...f.hard,id];
-  if(action==='flash-next'&&(f.back||choicesOpen)){if(choicesOpen)recordFlashSeen(id);f.index++;f.back=false;}
+  if(action==='flash-mark'&&(f.back||choicesOpen)){
+   f.hard=f.hard.includes(id)?f.hard.filter(x=>x!==id):[...f.hard,id];
+   f.hardReviewed=(f.hardReviewed||[]).filter(x=>x!==id);
+  }
+  if(action==='flash-next'&&(f.back||choicesOpen)){if(choicesOpen)recordFlashSeen(id);if(f.kind==='hard'&&f.hard.includes(id)&&!(f.hardReviewed||[]).includes(id))f.hardReviewed=[...(f.hardReviewed||[]),id];f.index++;f.back=false;}
   save();render();if(action!=='flash-mark')scrollTop();else document.querySelector(`[data-action="${action}"]`)?.focus({preventScroll:true});
  }
  if(action==='nav'){history.replaceState(null,'',b.dataset.view==='flash'?'#quick':'#'+b.dataset.view);view=b.dataset.view;detail=null;filters={search:'',type:'',topic:''};page=0;render();scrollTop();}
