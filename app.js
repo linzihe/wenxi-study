@@ -24,6 +24,11 @@ function validate(x){
  }
  const f=x.flash;
  if(f&&['mixed','written','hard'].includes(f.kind)&&Array.isArray(f.ids)&&f.ids.length>0&&f.ids.length<=10&&Array.isArray(f.hard)&&[1,2].includes(f.round)&&Number.isInteger(f.index)&&f.index>=0&&f.index<=f.ids.length&&f.ids.every(id=>byId.has(id)&&!byId.get(id).flag))next.flash={kind:f.kind,ids:[...new Set(f.ids)],hard:[...new Set(f.hard.filter(id=>byId.has(id)&&!byId.get(id).flag))],hardReviewed:Array.isArray(f.hardReviewed)?[...new Set(f.hardReviewed.filter(id=>f.hard.includes(id)&&byId.has(id)&&!byId.get(id).flag))]:[],index:f.index,round:f.round,back:!!f.back,picks:Array.isArray(f.picks)?[...new Set(f.picks.filter(v=>['A','B','C','D','T','F'].includes(v)))]:[],results:Object.fromEntries(f.ids.filter(id=>typeof f.results?.[id]==='boolean').map(id=>[id,f.results[id]]))};
+ // Recheck the current submitted flash card against the loaded answer key.
+ const g=next.flash,q=byId.get(g?.ids[g.index]);
+ if(q&&flashIsQuiz(g,q)&&g.picks.length&&typeof g.results[q.id]==='boolean'){
+  g.results[q.id]=picksCorrect(q,g);
+ }
  return next;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;}catch{storageOK=false;toast('浏览器未能保存，请导出备份。');}}
@@ -32,7 +37,7 @@ function update(id,patch){state.records[id]={...record(id),...patch};save();}
 function dayKey(t=Date.now()){const d=new Date(t);return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;}
 const todayHistory=()=>state.history.filter(h=>dayKey(h.at)===dayKey());
 const dueQuestions=()=>BANK.filter(q=>record(q.id).attempts&&record(q.id).due<=Date.now());
-const isObjective=q=>['single','multi','judge'].includes(q.type);
+function isObjective(q){return ['single','multi','judge'].includes(q.type);}
 const comparable=q=>isObjective(q)&&!q.flag;
 function match(q){return(!filters.type||q.type===filters.type)&&(!filters.topic||q.topic===filters.topic)&&(!filters.search||[q.stem,...q.options.map(o=>o.text)].join(' ').toLowerCase().includes(filters.search.toLowerCase()));}
 function scoped(){return BANK.filter(q=>view==='wrong'?record(q.id).wrong:view==='saved'?record(q.id).saved:true).filter(match);}
