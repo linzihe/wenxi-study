@@ -17,7 +17,9 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visibl
 'use strict';
 (() => {
 const $=id=>document.getElementById(id), key='wenxi-study-all-choice-1';
-const bank=(window.BANK||[]).filter(q=>q.type==='single'||q.type==='multi').sort((a,b)=>(a.type===b.type?a.num-b.num:a.type==='single'?-1:1));
+// Preserve the supplied exam-bank wording and key in this exam-only mode.
+const examOverrides = {"single-6":{"stem":"坚持和发展中国特色社会主义，总任务是（ ）。"},"single-8":{"stem":"如果把习近平新时代中国特色社会主义思想比作一座理论大厦，（ ）就是支撑整座大厦的“四梁八柱”。"},"single-9":{"stem":"中国共产党和中国人民正信心百倍推进中华民族从站起来、富起来到强起来的伟大飞跃，实现（ ）进入了不可逆转的历史进程。"},"single-15":{"stem":"党的十八大以来，经过科学分析，我们党及时作出我国社会主要矛盾 （）。"},"single-18":{"stem":"中国梦归根到底是（ ），必须紧紧依靠人民来实现，必须不断为人民造福"},"single-30":{"stem":"（ ）是中国共产党的根本政治立场，是我们党区别于其他政党的显著标志"},"single-39":{"stem":"（ ）是坚持和发展中国特色社会主义的必由之路。"},"single-68":{"stem":"（ ）是改善民生的物质基础，离开发展谈改善民生是无源之水、无本之木"},"single-93":{"stem":"中国外交是（ ）的外交，始终坚定维护人民利益，坚持为了人民服务人民"},"single-98":{"stem":"必须把思想建设作为党的基础性建设，教育引导党员干部用（ ）凝心铸魂"},"single-99":{"stem":"（ ），是中国共产党区别于其他政党的显著标志，也是我们党最大的优势最鲜明的品格。"},"multi-8":{"stem":"今天，我们比历史上任何时期都更接近、更有信心和能力实现中华民族伟大复兴的目标。我们要统（ ），勠力同心、接力奋斗，用实干托起中国梦。"},"multi-13":{"stem":"构建高水平社会主义市场经济体制，关键是要处理好（ ）和（ ）的关系"},"multi-16":{"stem":"党的十八大以来，以习近平同志为核心的党中央着眼于更好发挥社会主义制度优越性、推动高质量发展，对社会主义基本经济制度作出新概括，将（ ）（ ），（ ）等共同作为社会主义基本经济制度。"},"multi-17":{"stem":"全面建设社会主义现代化国家，（ ）。"},"multi-37":{"stem":"以下属于加快形成绿色生产方式和生活方式的是（ ）。","answer":"ABCD"},"multi-47":{"stem":"关于全面贯彻新时代党解决台湾问题的总体方略，以下正确的是：（ ）"}};
+const bank=(window.BANK||[]).filter(q=>q.type==='single'||q.type==='multi').map(q=>({...q,...examOverrides[q.id]})).sort((a,b)=>(a.type===b.type?a.num-b.num:a.type==='single'?-1:1));
 if(!bank.length){$('stem').textContent='题库没加载出来，请刷新网页。';return;}
 let i=0, scores=[], wrongOnly=false, wrongIds=[], picks=new Set(), submitted=false;
 let list=bank;
