@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6fa"><title>温习｜选择题全刷</title>
+<style>
+:root{color-scheme:light;font:17px/1.5 system-ui,sans-serif;color:#18243b;background:#f4f6fa;--blue:#214ec0}*{box-sizing:border-box}body{margin:0}main{max-width:740px;margin:auto;padding:24px 16px 42px}header{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:0 0 15px}a{color:var(--blue);text-decoration:none}small{color:#495670}progress{width:100%;height:6px;display:block;accent-color:var(--blue);margin:0 0 16px}.card{background:#fff;border:1px solid #dde4ef;border-radius:18px;padding:clamp(14px,4vw,28px)}h1{font:600 clamp(21px,4vw,29px)/1.4 "Songti SC","Noto Serif SC",SimSun,serif;margin:8px 0 20px;overflow-wrap:anywhere}button{font:inherit;cursor:pointer;border-radius:11px}button:focus-visible{outline:3px solid #759bf7;outline-offset:2px}.opt{display:flex;width:100%;text-align:left;align-items:flex-start;gap:12px;padding:11px 13px;border:1px solid #dce3ee;background:#fff;color:#18243b;margin:7px 0}.opt b{min-width:18px;color:#425a96}.opt[aria-pressed=true]{border-color:#214ec0;background:#eef3ff}.opt.right{background:#e6f6ed;border-color:#72af8e}.opt.wrong{background:#fff0ec;border-color:#dc9d8b}.opt:disabled{opacity:1;cursor:default}.act{width:100%;background:var(--blue);color:white;border:0;padding:11px 16px;margin-top:10px}.act:disabled{opacity:.45}#feedback{display:block;color:#203458;font-weight:600;margin-top:10px}#feedback:empty{display:none}.hint{font-size:14px;margin:12px 0 0;color:#55617a}#reset{font-size:14px;background:none;color:#495670;border:0;padding:8px}
+</style>
+<main><header><a href="./#quick">温习</a><small id="progressText">选择题全刷</small><button id="reset" type="button" hidden>从头开始</button></header><progress id="bar" value="0" max="150"></progress><section class="card"><small id="kind"></small><h1 id="stem">正在加载题库…</h1><div id="options"></div><div id="feedback" role="status"></div><button id="action" class="act" hidden type="button"></button><p id="hint" class="hint"></p></section></main>
+<script src="data.js?v=audit-1"></script>
+<script>
+'use strict';
+(() => {
+const $=id=>document.getElementById(id), key='wenxi-study-all-choice-1';
+const bank=(window.BANK||[]).filter(q=>q.type==='single'||q.type==='multi').sort((a,b)=>(a.type===b.type?a.num-b.num:a.type==='single'?-1:1));
+if(!bank.length){$('stem').textContent='题库没加载出来，请刷新网页。';return;}
+let i=0, scores=[], wrongOnly=false, wrongIds=[], picks=new Set(), submitted=false;
+let list=bank;
+try { const s=JSON.parse(localStorage.getItem(key)||'null'); if(s&&Array.isArray(s.scores)&&s.scores.every(x=>typeof x==='boolean')&&Array.isArray(s.wrongIds)&&Number.isInteger(s.i)){
+ wrongOnly=s.wrongOnly===true;wrongIds=s.wrongIds.filter(id=>bank.some(q=>q.id===id));
+ list=wrongOnly?bank.filter(q=>wrongIds.includes(q.id)):bank;
+ if(s.i===s.scores.length&&s.i<=list.length){i=s.i;scores=s.scores; if(s.picks&&i<list.length)picks=new Set(s.picks.filter(k=>list[i].options.some(o=>o.key===k)));submitted=!!s.submitted&&picks.size>0;}
+}} catch {}
+function save(){try{localStorage.setItem(key,JSON.stringify({i,scores,wrongOnly,wrongIds,picks:[...picks],submitted}));}catch{}}
+const isCorrect=q=>[...picks].sort().join('')===[...q.answer].sort().join('');
+function render(focus){
+ const q=list[i];$('bar').max=list.length||1;$('bar').value=i+(submitted?1:0);
+ $('progressText').textContent=(wrongOnly?'错题重刷':'选择题全刷')+' · '+Math.min(i+1,list.length)+' / '+list.length;
+ $('reset').hidden=i===0&&!submitted&&!wrongOnly;$('options').replaceChildren();$('feedback').textContent='';
+ const next=$('action');next.hidden=false;next.disabled=false;
+ if(!q){
+   $('kind').textContent='本轮完成';$('stem').textContent='答对 '+scores.filter(Boolean).length+' / '+list.length+' 题';
+   const mistakes=list.filter((_,n)=>scores[n]===false).map(it=>it.id);next.hidden=!mistakes.length;next.textContent='只刷错题（'+mistakes.length+'）';
+   next.onclick=()=>{ wrongOnly=true;wrongIds=mistakes;list=bank.filter(it=>wrongIds.includes(it.id));i=0;scores=[];picks.clear();submitted=false;save();render(true);};$('hint').textContent='';return;
+ }
+ $('kind').textContent=(q.type==='single'?'单选':'多选')+' · 第 '+q.num+' 题';$('stem').textContent=q.stem;
+ q.options.forEach(o=>{
+   const b=document.createElement('button'),label=document.createElement('b'),value=document.createElement('span');
+   label.textContent=o.key;value.textContent=o.text;b.append(label,value);b.type='button';b.className='opt';b.disabled=submitted;
+   b.setAttribute('aria-pressed',picks.has(o.key)); if(submitted&&!q.flag&&q.answer.includes(o.key))b.classList.add('right');
+   if(submitted&&!q.flag&&picks.has(o.key)&&!q.answer.includes(o.key))b.classList.add('wrong');
+   b.onclick=()=>{if(submitted)return;if(q.type==='single'){picks=new Set([o.key]);submitted=true;}else if(picks.has(o.key)){picks.delete(o.key);}else{picks.add(o.key);}save();render(false);if(!submitted)$('options').children[Array.from(q.options).indexOf(o)].focus({preventScroll:true});};
+   $('options').append(b);
+ });
+ $('hint').textContent=submitted?'':(q.type==='multi'?'多选，选完点「核对答案」。':'点一个选项，马上看答案。');
+ next.hidden=!submitted&&q.type==='single';next.disabled=!submitted&&!picks.size;
+ next.textContent=submitted?(i+1===list.length?'看本轮结果 →':'下一题 →'):'核对答案';
+ if(submitted)$('feedback').textContent=q.flag?'此题答案存疑：'+q.flag:(isCorrect(q)?'答对了：':'正确答案：')+q.options.filter(o=>q.answer.includes(o.key)).map(o=>o.key+' '+o.text).join('；');
+ next.onclick=()=>{if(!submitted){if(!picks.size)return;submitted=true;save();render(false);return;}scores.push(isCorrect(q));i++;submitted=false;picks.clear();save();render(true);};
+ if(focus)window.scrollTo(0,0);
+}
+$('reset').onclick=()=>{if(!confirm('清空这个页面的练习进度，从单选第 1 题开始？'))return;list=bank;wrongOnly=false;wrongIds=[];i=0;scores=[];picks.clear();submitted=false;save();render(true);};
+render(false);
+})();
+</script></html>
