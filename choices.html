@@ -1,9 +1,18 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6fa"><title>温习｜选择题全刷</title>
 <style>
-:root{color-scheme:light;font:17px/1.5 system-ui,sans-serif;color:#18243b;background:#f4f6fa;--blue:#214ec0}*{box-sizing:border-box}body{margin:0}main{max-width:740px;margin:auto;padding:24px 16px 42px}header{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:0 0 15px}a{color:var(--blue);text-decoration:none}small{color:#495670}progress{width:100%;height:6px;display:block;accent-color:var(--blue);margin:0 0 16px}.card{background:#fff;border:1px solid #dde4ef;border-radius:18px;padding:clamp(14px,4vw,28px)}h1{font:600 clamp(21px,4vw,29px)/1.4 "Songti SC","Noto Serif SC",SimSun,serif;margin:8px 0 20px;overflow-wrap:anywhere}button{font:inherit;cursor:pointer;border-radius:11px}button:focus-visible{outline:3px solid #759bf7;outline-offset:2px}.opt{display:flex;width:100%;text-align:left;align-items:flex-start;gap:12px;padding:11px 13px;border:1px solid #dce3ee;background:#fff;color:#18243b;margin:7px 0}.opt b{min-width:18px;color:#425a96}.opt[aria-pressed=true]{border-color:#214ec0;background:#eef3ff}.opt.right{background:#e6f6ed;border-color:#72af8e}.opt.wrong{background:#fff0ec;border-color:#dc9d8b}.opt:disabled{opacity:1;cursor:default}.act{width:100%;background:var(--blue);color:white;border:0;padding:11px 16px;margin-top:10px}.act:disabled{opacity:.45}#feedback{display:block;color:#203458;font-weight:600;margin-top:10px}#feedback:empty{display:none}.hint{font-size:14px;margin:12px 0 0;color:#55617a}#reset{font-size:14px;background:none;color:#495670;border:0;padding:8px}
+@font-face{font-family:Wenxi;src:url("./fonts/wenxi-serif.woff") format("woff");font-display:swap;font-weight:400 700}
+:root{color-scheme:light;--ink:#1c2c46;--muted:#536279;--line:#dbe1ee;--cobalt:#334aba;--serif:Wenxi,"Songti SC","STSong","Noto Serif CJK SC",SimSun,serif;background:#f3f5fa;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0}main{width:min(672px,100%);margin:auto;padding:0 clamp(16px,4vw,28px) max(26px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;min-height:64px;border-bottom:1px solid var(--line)}header a{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);font:600 22px/1 var(--serif);letter-spacing:.05em}.mark{height:19px;width:12px;background:var(--cobalt);transform:skew(-12deg);border-radius:1px;box-shadow:-4px -2px 0 -1px #f3f5fa,-5px -3px 0 -1px var(--cobalt)}header span{font-size:12px;color:var(--muted)}
+.deck{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:23px 0 7px}.deck span{font:500 25px/1.25 var(--serif)}.deck small{color:var(--muted);font:400 17px/1 Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}.deck small::first-letter{color:var(--cobalt)}
+progress{display:block;width:100%;height:3px;appearance:none;border:0;background:var(--line);color:var(--cobalt);margin:0 0 17px}progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--cobalt)}progress::-moz-progress-bar{background:var(--cobalt)}
+.card{background:#fff;border:1px solid #d0d8e7;border-radius:15px;padding:clamp(16px,4.5vw,28px);box-shadow:0 3px 0 #e5eaf4}.card>small{color:var(--cobalt);font-size:12px;letter-spacing:.08em}h1{font:500 clamp(22px,4vw,30px)/1.48 var(--serif);letter-spacing:-.015em;margin:8px 0 17px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible,a:focus-visible{outline:2px solid var(--cobalt);outline-offset:3px}.opt{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:start;gap:9px;text-align:left;width:100%;min-height:46px;padding:10px 11px;margin:6px 0;border:1px solid #e2e7f0;border-radius:8px;background:#f8f9fc;color:var(--ink);line-height:1.42}.opt b{font:600 16px/1.42 Georgia,serif;color:#536590}.opt[aria-pressed=true]{border-color:#6c80ce;background:#ebefff}.opt.right{background:#edf7f0;border-color:#9bc2aa}.opt.wrong{background:#fcf1ed;border-color:#deb1a3}.opt:disabled{opacity:1;cursor:default}
+.act{width:100%;min-height:46px;background:var(--cobalt);color:white;border:0;border-radius:8px;padding:10px 16px;margin-top:12px;font-weight:600}.act:disabled{opacity:.45}.hint,#feedback{font-size:13px;color:var(--muted);margin:11px 0 0}.hint:empty,#feedback:empty{display:none}#feedback{color:#284a38;font-weight:600}#reset{margin-left:auto;font-size:12px;background:none;color:var(--muted);border:0;min-height:44px;padding:5px 0 5px 10px}
+@media(max-width:420px){header{min-height:56px}.deck{margin-top:17px}.card{padding:14px}.opt{padding:9px 10px}}
 </style>
-<main><header><a href="./#quick">温习</a><small id="progressText">选择题全刷</small><button id="reset" type="button" hidden>从头开始</button></header><progress id="bar" value="0" max="150"></progress><section class="card"><small id="kind"></small><h1 id="stem">正在加载题库…</h1><div id="options"></div><div id="feedback" role="status"></div><button id="action" class="act" hidden type="button"></button><p id="hint" class="hint"></p></section></main>
-<script src="data.js?v=audit-1"></script>
+<main><header><a href="./#quick"><i class="mark" aria-hidden="true"></i>温习</a><span>习思想</span><button id="reset" type="button" hidden>从头开始</button></header><div class="deck"><span>选择题全刷</span><small id="progressText"></small></div><progress id="bar" value="0" max="150" aria-label="答题进度"></progress><section class="card"><small id="kind"></small><h1 id="stem">正在加载题库…</h1><div id="options"></div><div id="feedback" role="status"></div><button id="action" class="act" hidden type="button"></button><p id="hint" class="hint"></p></section></main>
+<script src="data.js?v=choice-20261220"></script>
 <script>
 'use strict';
 (() => {
@@ -19,9 +28,11 @@ try { const s=JSON.parse(localStorage.getItem(key)||'null'); if(s&&Array.isArray
 }} catch {}
 function save(){try{localStorage.setItem(key,JSON.stringify({i,scores,wrongOnly,wrongIds,picks:[...picks],submitted}));}catch{}}
 const isCorrect=q=>[...picks].sort().join('')===[...q.answer].sort().join('');
+function advance(q){scores.push(!q.flag&&isCorrect(q));i++;submitted=false;picks.clear();save();render(true);}
+function checkAnswer(q){if(submitted||!picks.size)return;if(!q.flag&&isCorrect(q)){advance(q);return;}submitted=true;save();render(false);}
 function render(focus){
  const q=list[i];$('bar').max=list.length||1;$('bar').value=i+(submitted?1:0);
- $('progressText').textContent=(wrongOnly?'错题重刷':'选择题全刷')+' · '+Math.min(i+1,list.length)+' / '+list.length;
+ $('progressText').textContent=(wrongOnly?'错题 · ':'')+Math.min(i+1,list.length)+' / '+list.length;
  $('reset').hidden=i===0&&!submitted&&!wrongOnly;$('options').replaceChildren();$('feedback').textContent='';
  const next=$('action');next.hidden=false;next.disabled=false;
  if(!q){
@@ -35,14 +46,14 @@ function render(focus){
    label.textContent=o.key;value.textContent=o.text;b.append(label,value);b.type='button';b.className='opt';b.disabled=submitted;
    b.setAttribute('aria-pressed',picks.has(o.key)); if(submitted&&!q.flag&&q.answer.includes(o.key))b.classList.add('right');
    if(submitted&&!q.flag&&picks.has(o.key)&&!q.answer.includes(o.key))b.classList.add('wrong');
-   b.onclick=()=>{if(submitted)return;if(q.type==='single'){picks=new Set([o.key]);submitted=true;}else if(picks.has(o.key)){picks.delete(o.key);}else{picks.add(o.key);}save();render(false);if(!submitted)$('options').children[Array.from(q.options).indexOf(o)].focus({preventScroll:true});};
+   b.onclick=()=>{if(submitted)return;if(q.type==='single'){picks=new Set([o.key]);checkAnswer(q);return;}else if(picks.has(o.key)){picks.delete(o.key);}else{picks.add(o.key);}save();render(false);if(!submitted)$('options').children[Array.from(q.options).indexOf(o)].focus({preventScroll:true});};
    $('options').append(b);
  });
- $('hint').textContent=submitted?'':(q.type==='multi'?'多选，选完点「核对答案」。':'点一个选项，马上看答案。');
+ $('hint').textContent=submitted?'':(q.type==='multi'?'多选，选完点「核对答案」。':'答对自动下一题。');
  next.hidden=!submitted&&q.type==='single';next.disabled=!submitted&&!picks.size;
  next.textContent=submitted?(i+1===list.length?'看本轮结果 →':'下一题 →'):'核对答案';
- if(submitted)$('feedback').textContent=q.flag?'此题答案存疑：'+q.flag:(isCorrect(q)?'答对了：':'正确答案：')+q.options.filter(o=>q.answer.includes(o.key)).map(o=>o.key+' '+o.text).join('；');
- next.onclick=()=>{if(!submitted){if(!picks.size)return;submitted=true;save();render(false);return;}scores.push(isCorrect(q));i++;submitted=false;picks.clear();save();render(true);};
+ if(submitted)$('feedback').textContent=q.flag?'此题答案存疑：'+q.flag:'正确答案：'+q.options.filter(o=>q.answer.includes(o.key)).map(o=>o.key).join('、');
+ next.onclick=()=>{if(!submitted){checkAnswer(q);return;}advance(q);};
  if(focus)window.scrollTo(0,0);
 }
 $('reset').onclick=()=>{if(!confirm('清空这个页面的练习进度，从单选第 1 题开始？'))return;list=bank;wrongOnly=false;wrongIds=[];i=0;scores=[];picks.clear();submitted=false;save();render(true);};
