@@ -22,7 +22,7 @@ const bank=(window.BANK||[]).filter(q=>q.type==='single'||q.type==='multi').map(
 if(!bank.length){$('stem').textContent='题库没加载出来，请刷新。';$('toolbar').hidden=$('pager').hidden=true;return;}
 const map=new Map(bank.map(q=>[q.id,q])), labels='ABCD';
 function shuffle(list){const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function fresh(){return {rows:shuffle(bank).map(q=>({id:q.id,order:shuffle(q.options.map(o=>o.key)).join('')})),answers:{},i:0,done:false};}
+function fresh(){return {rows:shuffle(bank).map(q=>({id:q.id,order:q.options.map(o=>o.key).join('')})),answers:{},i:0,done:false};}
 let state;
 try {
  const s=JSON.parse(localStorage.getItem(key)||'null');
@@ -32,6 +32,8 @@ try {
  }
 } catch {}
 state??=fresh();
+// Stored answers are keyed by the original option ID, not its previous screen label.
+for(const row of state.rows)row.order=map.get(row.id).options.map(o=>o.key).join('');
 function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}}
 function node(tag,t,cls){const e=document.createElement(tag);if(t)e.textContent=t;if(cls)e.className=cls;return e;}
 const picksFor=q=>state.answers[q.id]||'';
