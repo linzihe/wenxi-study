@@ -1,0 +1,71 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f5fa"><title>温习｜乱序模拟</title><style>
+@font-face{font-family:Wenxi;src:url("./fonts/wenxi-serif.woff") format("woff");font-display:swap;font-weight:400 700}
+:root{color-scheme:light;--ink:#1c2c46;--muted:#536279;--line:#dbe1ee;--cobalt:#334aba;--serif:Wenxi,"Songti SC","STSong","Noto Serif CJK SC",SimSun,serif;background:#f3f5fa;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0}main{width:min(672px,100%);margin:auto;padding:0 clamp(16px,4vw,28px) max(26px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;min-height:64px;border-bottom:1px solid var(--line)}header a{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);font:600 22px/1 var(--serif);letter-spacing:.05em}.mark{height:19px;width:12px;background:var(--cobalt);transform:skew(-12deg);border-radius:1px;box-shadow:-4px -2px 0 -1px #f3f5fa,-5px -3px 0 -1px var(--cobalt)}header span{font-size:12px;color:var(--muted)}
+.deck{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:23px 0 7px}.deck span{font:500 25px/1.25 var(--serif)}.deck small{color:var(--muted);font:400 17px/1 Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}.deck small::first-letter{color:var(--cobalt)}
+progress{display:block;width:100%;height:3px;appearance:none;border:0;background:var(--line);color:var(--cobalt);margin:0 0 17px}progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--cobalt)}progress::-moz-progress-bar{background:var(--cobalt)}
+.card{background:#fff;border:1px solid #d0d8e7;border-radius:15px;padding:clamp(16px,4.5vw,28px);box-shadow:0 3px 0 #e5eaf4}.card>small{color:var(--cobalt);font-size:12px;letter-spacing:.08em}h1{font:500 clamp(22px,4vw,30px)/1.48 var(--serif);letter-spacing:-.015em;margin:8px 0 17px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible,a:focus-visible{outline:2px solid var(--cobalt);outline-offset:3px}.opt{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:start;gap:9px;text-align:left;width:100%;min-height:46px;padding:10px 11px;margin:6px 0;border:1px solid #e2e7f0;border-radius:8px;background:#f8f9fc;color:var(--ink);line-height:1.42}.opt b{font:600 16px/1.42 Georgia,serif;color:#536590}.opt[aria-pressed=true]{border-color:#6c80ce;background:#ebefff}.opt.right{background:#edf7f0;border-color:#9bc2aa}.opt.wrong{background:#fcf1ed;border-color:#deb1a3}.opt:disabled{opacity:1;cursor:default}
+.act{width:100%;min-height:46px;background:var(--cobalt);color:white;border:0;border-radius:8px;padding:10px 16px;margin-top:12px;font-weight:600}.act:disabled{opacity:.45}.hint,#feedback{font-size:13px;color:var(--muted);margin:11px 0 0}.hint:empty,#feedback:empty{display:none}#feedback{color:#284a38;font-weight:600}#reset{margin-left:auto;font-size:12px;background:none;color:var(--muted);border:0;min-height:44px;padding:5px 0 5px 10px}
+@media(max-width:420px){header{min-height:56px}.deck{margin-top:17px}.card{padding:14px}.opt{padding:9px 10px}}
+
+[hidden]{display:none!important}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}.toolbar select,.ghost{min-height:44px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 11px;font:inherit}.toolbar select{max-width:56%;font-size:14px}.ghost{font-size:14px}.tools-right{margin-left:auto}.pager{display:grid;grid-template-columns:1fr 1.45fr;gap:8px;margin-top:12px}.pager .act{margin:0}.pager .ghost:disabled{opacity:.45}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.actions .ghost{flex:1}.markstate{min-height:20px}.result-row{background:white;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0}.result-row summary{cursor:pointer}.result-row p{margin:8px 0 0;font-size:14px}.result-title{font-family:var(--serif);margin-bottom:8px}.wrongtext{color:#93332b}.done{color:#315c46}
+</style></head><body>
+<main><header><a href="./choices.html?v=word"><i class="mark" aria-hidden="true"></i>温习</a><span>选择题</span><button id="reset" type="button" hidden>重新抽卷</button></header><div class="deck"><span>乱序模拟</span><small id="progressText"></small></div><progress id="bar" aria-label="已答题数" value="0" max="150"></progress><div class="toolbar" id="toolbar"><select id="jump" aria-label="跳到指定题目"></select><button id="submit" type="button" class="ghost tools-right">交卷</button></div><section class="card" id="card"><small id="kind"></small><h1 id="stem">正在加载题库…</h1><div id="options" role="group" aria-label="选项"></div><p class="hint" id="hint"></p><div class="pager" id="pager"><button id="prev" type="button" class="ghost">上一题</button><button id="next" type="button" class="act">下一题</button></div></section><section id="report" hidden aria-label="成绩"></section></main>
+<script src="data.js?v=exam-word-20261221"></script><script>
+'use strict';
+(() => {
+const $=id=>document.getElementById(id), key='wenxi-word-mock-v1';
+const overrides={"single-6":{"stem":"坚持和发展中国特色社会主义，总任务是（ ）。"},"single-8":{"stem":"如果把习近平新时代中国特色社会主义思想比作一座理论大厦，（ ）就是支撑整座大厦的“四梁八柱”。"},"single-9":{"stem":"中国共产党和中国人民正信心百倍推进中华民族从站起来、富起来到强起来的伟大飞跃，实现（ ）进入了不可逆转的历史进程。"},"single-15":{"stem":"党的十八大以来，经过科学分析，我们党及时作出我国社会主要矛盾 （）。"},"single-18":{"stem":"中国梦归根到底是（ ），必须紧紧依靠人民来实现，必须不断为人民造福"},"single-30":{"stem":"（ ）是中国共产党的根本政治立场，是我们党区别于其他政党的显著标志"},"single-39":{"stem":"（ ）是坚持和发展中国特色社会主义的必由之路。"},"single-68":{"stem":"（ ）是改善民生的物质基础，离开发展谈改善民生是无源之水、无本之木"},"single-93":{"stem":"中国外交是（ ）的外交，始终坚定维护人民利益，坚持为了人民服务人民"},"single-98":{"stem":"必须把思想建设作为党的基础性建设，教育引导党员干部用（ ）凝心铸魂"},"single-99":{"stem":"（ ），是中国共产党区别于其他政党的显著标志，也是我们党最大的优势最鲜明的品格。"},"multi-8":{"stem":"今天，我们比历史上任何时期都更接近、更有信心和能力实现中华民族伟大复兴的目标。我们要统（ ），勠力同心、接力奋斗，用实干托起中国梦。"},"multi-13":{"stem":"构建高水平社会主义市场经济体制，关键是要处理好（ ）和（ ）的关系"},"multi-16":{"stem":"党的十八大以来，以习近平同志为核心的党中央着眼于更好发挥社会主义制度优越性、推动高质量发展，对社会主义基本经济制度作出新概括，将（ ）（ ），（ ）等共同作为社会主义基本经济制度。"},"multi-17":{"stem":"全面建设社会主义现代化国家，（ ）。"},"multi-37":{"stem":"以下属于加快形成绿色生产方式和生活方式的是（ ）。","answer":"ABCD"},"multi-47":{"stem":"关于全面贯彻新时代党解决台湾问题的总体方略，以下正确的是：（ ）"}};
+const bank=(window.BANK||[]).filter(q=>q.type==='single'||q.type==='multi').map(q=>({...q,...overrides[q.id]}));
+if(!bank.length){$('stem').textContent='题库没加载出来，请刷新。';$('toolbar').hidden=$('pager').hidden=true;return;}
+const map=new Map(bank.map(q=>[q.id,q])), labels='ABCD';
+function shuffle(list){const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function fresh(){return {rows:shuffle(bank).map(q=>({id:q.id,order:shuffle(q.options.map(o=>o.key)).join('')})),answers:{},i:0,done:false};}
+let state;
+try {
+ const s=JSON.parse(localStorage.getItem(key)||'null');
+ if(s&&Array.isArray(s.rows)&&s.rows.length===bank.length&&new Set(s.rows.map(r=>r.id)).size===bank.length&&s.rows.every(r=>map.has(r.id)&&typeof r.order==='string'&&[...r.order].sort().join('')===map.get(r.id).options.map(o=>o.key).sort().join(''))&&Number.isInteger(s.i)&&s.i>=0&&s.i<bank.length){
+  s.answers=Object.fromEntries(Object.entries(s.answers||{}).filter(([id,a])=>map.has(id)&&typeof a==='string'&&a.length>0&&new Set(a).size===a.length&&[...a].every(k=>map.get(id).options.some(o=>o.key===k))&&(map.get(id).type==='multi'||a.length===1)));
+  state=s;
+ }
+} catch {}
+state??=fresh();
+function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}}
+function node(tag,t,cls){const e=document.createElement(tag);if(t)e.textContent=t;if(cls)e.className=cls;return e;}
+const picksFor=q=>state.answers[q.id]||'';
+const good=q=>[...picksFor(q)].sort().join('')===[...q.answer].sort().join('');
+function go(i){if(i<0||i>=bank.length)return;state.i=i;save();render();window.scrollTo(0,0);}
+function submit(){const blank=bank.length-Object.keys(state.answers).length;if(!confirm(blank?'还有 '+blank+' 题没答，确定交卷？':'确定交卷并查看答案？'))return;state.done=true;save();render();window.scrollTo(0,0);}
+function render(){
+ const count=Object.keys(state.answers).length; $('bar').max=bank.length;$('bar').value=count;$('progressText').textContent='已答 '+count+' / '+bank.length;
+ $('toolbar').hidden=$('card').hidden=!!state.done;$('report').hidden=!state.done;$('reset').hidden=false;
+ if(state.done){renderReport(false);return;}
+ const row=state.rows[state.i],q=map.get(row.id), picks=picksFor(q);
+ $('jump').replaceChildren(...state.rows.map((r,j)=>{const op=node('option','第 '+(j+1)+' 题'+(state.answers[r.id]?' · 已答':''));op.value=String(j);return op;}));$('jump').value=String(state.i);
+ $('stem').textContent=q.stem;$('kind').textContent=(q.type==='single'?'单选':'多选')+' · 第 '+(state.i+1)+' 题';$('hint').textContent=q.type==='single'?'选一个，可返回修改。':'可选多个，选完点下一题。';
+ $('options').replaceChildren(...[...row.order].map((origin,j)=>{
+  const b=node('button','','opt');b.type='button';b.setAttribute('aria-pressed',String(picks.includes(origin)));b.append(node('b',labels[j]),node('span',q.options.find(o=>o.key===origin).text));
+  b.onclick=()=>{const n=q.type==='single'?origin:(picks.includes(origin)?picks.replace(origin,''):picks+origin);if(n)state.answers[q.id]=n;else delete state.answers[q.id];save();render();$('options').children[j].focus({preventScroll:true});};
+  return b;
+ }));
+ $('prev').disabled=state.i===0;$('next').textContent=state.i+1===bank.length?'交卷':'下一题 →';$('next').onclick=state.i+1===bank.length?submit:()=>go(state.i+1);
+}
+function renderReport(all){
+ const r=$('report'),right=bank.filter(good).length, blank=bank.filter(q=>!picksFor(q)).length;
+ const h=node('section','','card');h.append(node('small','本卷成绩'),node('h1','答对 '+right+' / '+bank.length+' 题','result-title'),node('p','答错 '+(bank.length-right-blank)+' 题 · 未答 '+blank+' 题','hint'));
+ const buttons=node('div','','actions'), toggle=node('button',all?'只看错题和未答':'查看全部答案','ghost');toggle.onclick=()=>renderReport(!all);buttons.append(toggle);
+ const out=state.rows.flatMap((row,i)=>{
+  const q=map.get(row.id), pass=good(q), picked=picksFor(q);if(!all&&pass)return [];
+  const d=node('details','','result-row'), name=node('summary','第 '+(i+1)+' 题 · '+(pass?'正确':picked?'错误':'未答'),pass?'done':'wrongtext');
+  const shown=keys=>[...row.order].flatMap((k,j)=>keys.includes(k)?[labels[j]+' '+q.options.find(o=>o.key===k).text]:[]).join('；')||'未答';
+  d.append(name,node('p',q.stem),node('p','你的选择：'+shown(picked)),node('p','正确答案：'+shown(q.answer),'done'));return [d];
+ });
+ r.replaceChildren(h,buttons,...out);
+}
+$('jump').onchange=()=>go(Number($('jump').value));$('prev').onclick=()=>go(state.i-1);$('submit').onclick=submit;
+$('reset').onclick=()=>{if(!confirm('重新抽卷会清空本轮模拟记录，继续？'))return;state=fresh();save();render();window.scrollTo(0,0);};
+save();render();
+})();
+</script></body></html>
